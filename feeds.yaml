@@ -6,7 +6,7 @@ feeds:
     url: "https://raw.githubusercontent.com/wallyrebel/MississippiNewsGroup/main/data/public-records/union.xml"
     default_category: "Local News"
     default_tags: ["Union County"]
-    max_per_run: 1
+    max_per_run: 3
   - name: "National Weather Service New Albany holiday travel forecast"
     url: "https://api.weather.gov/gridpoints/MEG/81,39/forecast"
     default_category: "Local News"
