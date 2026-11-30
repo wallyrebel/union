@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
+import re
 from typing import Any, Optional
 
 import feedparser
@@ -16,10 +17,34 @@ from rss_to_wp.feeds.museum import CALENDAR, ZONE, closure_notices
 from rss_to_wp.feeds.sanitation import STREETS, thanksgiving_routes
 from rss_to_wp.feeds.parade import PARADE, participant_instructions
 from rss_to_wp.feeds.holiday_forecast import travel_forecast
+from rss_to_wp.source_content import clean_source_content
 
 FORECAST = "https://api.weather.gov/gridpoints/MEG/81,39/forecast"
+MEMA = "https://fetchrss.com/feed/1vcaujD2G3c21vcd2xFDTBzm.rss"
 
 logger = get_logger("feeds.parser")
+
+
+def expired_storm_outlook(entry: dict[str, Any], today: date) -> bool:
+    """Recognize the single-day MEMA severe-storm outlook with a daytime window."""
+    text = clean_source_content(get_entry_content(entry))
+    weekdays = r"Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday"
+    match = re.search(
+        rf"risk of severe storms on ({weekdays})\s*\((\d{{1,2}}/\d{{1,2}}/(?:\d{{4}}|\d{{2}}))\)",
+        text, re.I,
+    )
+    if not match or len(re.findall(rf"\b(?:{weekdays})\b", text, re.I)) != 1:
+        return False
+    if not re.search(r"Timing:\s*\d{1,2}(?::\d{2})?\s*a\.?m\.?\s*[-–—]\s*\d{1,2}(?::\d{2})?\s*p\.?m\.?\s*(?:Potential Threats:|$)", text, re.I):
+        return False
+    if len(re.findall(r"\b\d{1,2}/\d{1,2}/\d{2,4}\b", text)) != 1 or re.search(r"\b(?:tomorrow|overnight|extended|extension|another round|next day)\b", text, re.I):
+        return False
+    value = match[2]
+    try:
+        day = datetime.strptime(value, "%m/%d/%Y" if len(value.rsplit("/", 1)[1]) == 4 else "%m/%d/%y").date()
+    except ValueError:
+        return False
+    return day < today and day.strftime("%A").lower() == match[1].lower()
 
 
 def parse_feed(url: str) -> Optional[dict[str, Any]]:
@@ -67,6 +92,9 @@ def parse_feed(url: str) -> Optional[dict[str, Any]]:
             )
             # Continue anyway - feedparser often recovers
 
+        if url == MEMA:
+            today = datetime.now(ZONE).date()
+            feed.entries = [entry for entry in feed.entries if not expired_storm_outlook(entry, today)]
         if url == GOLF_FEED:
             return local_golf(feed, {
                 "New Albany Bulldogs": "New Albany", "West Union Eagles": "West Union",

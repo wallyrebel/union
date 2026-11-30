@@ -1,4 +1,5 @@
 from unittest.mock import Mock
+from datetime import date
 
 import pytest
 import requests
@@ -6,6 +7,19 @@ import requests
 from rss_to_wp import cli
 from rss_to_wp.config import FeedConfig
 from rss_to_wp.feeds import parser
+
+
+@pytest.mark.parametrize("as_of,suffix,expired", [
+    (date(2026, 11, 29), "", False),
+    (date(2026, 11, 30), "", True),
+    (date(2026, 11, 30), " Another round is possible on Monday.", False),
+    (date(2026, 11, 30), " The warning has been extended overnight.", False),
+])
+def test_single_day_mema_storm_outlook(as_of, suffix, expired):
+    text = ("The National Weather Service has issued a marginal risk of severe storms "
+            "on Sunday (11/29/26) for most of Mississippi. Timing: 9 a.m. – 3 p.m. "
+            "Potential Threats: Damaging wind gusts." + suffix)
+    assert parser.expired_storm_outlook({"summary": text}, as_of) is expired
 
 
 @pytest.mark.parametrize("body,errors", [
