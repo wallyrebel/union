@@ -22,6 +22,7 @@ class FeedConfig(BaseModel):
     max_per_run: int = 5
     use_original_title: bool = False
     shared_announcements: Optional[str] = None
+    warning_county: Optional[str] = None
 
     @field_validator("url")
     @classmethod

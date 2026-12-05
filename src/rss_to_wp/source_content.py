@@ -6,6 +6,22 @@ import re
 
 MIN_SOURCE_LENGTH = 50
 
+# MEMA posts single-sentence NWS bulletins in this specific format. Other
+# stories, including statewide notices and local response reporting, pass on.
+_COUNTY_WARNING = re.compile(
+    r"(?:tornado|severe thunderstorm|flash flood) warning for "
+    r"(?P<area>[a-z][a-z ,&'-]+?) count(?:y|ies) in (?:MS|Mississippi) "
+    r"until \d{1,2}(?::\d{2})?\s*[ap]\.?m\.?\s+C[DS]T[.!]?",
+    re.IGNORECASE,
+)
+
+
+def outside_warning_county(text: str, county: str) -> bool:
+    bulletin = _COUNTY_WARNING.fullmatch(text.strip())
+    if not bulletin:
+        return False
+    return re.search(r"\b" + re.escape(county) + r"\b", bulletin["area"], re.IGNORECASE) is None
+
 # Match interface headings as whole headings, not keywords in real news about
 # outages, privacy, deleted posts or login changes.
 _PLATFORM_HEADING = re.compile(

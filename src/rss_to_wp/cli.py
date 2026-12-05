@@ -36,6 +36,7 @@ from rss_to_wp.recent_coverage import candidates
 from rss_to_wp.source_content import (
     MIN_SOURCE_LENGTH,
     clean_source_content,
+    outside_warning_county,
     platform_placeholder_reason,
     publication_content_problem,
 )
@@ -313,6 +314,12 @@ def process_feed(
             # text with a generation failure. Do not mark the GUID as processed:
             # the same item may gain a usable caption on a later feed fetch.
             source_text = clean_source_content(get_entry_content(entry))
+            if feed_config.warning_county and outside_warning_county(source_text, feed_config.warning_county):
+                logger.info(
+                    "entry_skipped_outside_warning_county", key=entry_key, county=feed_config.warning_county
+                )
+                skipped += 1
+                continue
             source_length = len(source_text)
             if source_length < MIN_SOURCE_LENGTH:
                 logger.info(

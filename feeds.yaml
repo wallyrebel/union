@@ -72,6 +72,7 @@ feeds:
 
   - name: "Union County News Feed 6"
     url: "https://fetchrss.com/feed/1vcaujD2G3c21vcd2xFDTBzm.rss"
+    warning_county: "Union"
     category: "Local News"
     enabled: true
 
