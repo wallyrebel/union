@@ -4,6 +4,7 @@
 feeds:
   - name: "Union County verified public records"
     url: "https://raw.githubusercontent.com/wallyrebel/MississippiNewsGroup/main/data/public-records/union.xml"
+    use_original_title: true
     default_category: "Local News"
     default_tags: ["Union County"]
     max_per_run: 3
