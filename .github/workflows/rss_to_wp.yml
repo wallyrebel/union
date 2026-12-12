@@ -21,8 +21,13 @@ on:
         required: false
         default: ''
         type: string
+      public_records_commit:
+        description: 'Optional full MississippiNewsGroup commit for the Union public-records feed'
+        required: false
+        type: string
 
 env:
+  PUBLIC_RECORDS_COMMIT: ${{ github.event.inputs.public_records_commit }}
   SINGLE_FEED: ${{ github.event.inputs.single_feed }}
   DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
   PYTHON_VERSION: '3.11'

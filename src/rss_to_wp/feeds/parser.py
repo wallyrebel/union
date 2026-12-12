@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+import os
 import re
 from typing import Any, Optional
 
@@ -21,6 +22,7 @@ from rss_to_wp.source_content import clean_source_content
 
 FORECAST = "https://api.weather.gov/gridpoints/MEG/81,39/forecast"
 MEMA = "https://fetchrss.com/feed/1vcaujD2G3c21vcd2xFDTBzm.rss"
+PUBLIC_RECORDS = "https://raw.githubusercontent.com/wallyrebel/MississippiNewsGroup/main/data/public-records/union.xml"
 
 logger = get_logger("feeds.parser")
 
@@ -72,7 +74,12 @@ def parse_feed(url: str) -> Optional[dict[str, Any]]:
             if response.status_code != 200:
                 raise ValueError("Local calendar unavailable")
             return local_calendars[url](response.content, datetime.now(ZONE))
-        response = requests.get(url, timeout=(10, 30), headers={"User-Agent": feedparser.USER_AGENT})
+        fetch_url = url
+        if url == PUBLIC_RECORDS and (revision := os.getenv("PUBLIC_RECORDS_COMMIT")):
+            if not re.fullmatch(r"[0-9a-f]{40}", revision):
+                raise ValueError("Public records commit must be a full Git commit SHA")
+            fetch_url = url.replace("/main/", f"/{revision}/")
+        response = requests.get(fetch_url, timeout=(10, 30), headers={"User-Agent": feedparser.USER_AGENT})
         response.raise_for_status()
         headers = {key.lower(): value for key, value in response.headers.items()}
         headers.setdefault("content-location", response.url)
